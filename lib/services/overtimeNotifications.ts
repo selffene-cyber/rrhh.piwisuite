@@ -6,6 +6,8 @@
 
 import { SupabaseClient } from '@supabase/supabase-js'
 
+const OVERTIME_EMPLOYEE_STATUSES = ['active', 'licencia_medica']
+
 export type OvertimeAlertType = 'no_pact' | 'expired' | 'expires_today' | 'expiring_critical' | 'expiring_urgent' | 'expiring_soon'
 
 export interface OvertimeNotification {
@@ -118,7 +120,7 @@ async function detectEmployeesWithoutValidPact(
         .from('employees')
         .select('id, full_name, rut')
         .in('id', employeeIds)
-        .in('status', ['active', 'licencia_medica'])
+        .in('status', OVERTIME_EMPLOYEE_STATUSES)
 
       if (emp2Error || !allEmps) return []
 
@@ -146,7 +148,7 @@ async function detectEmployeesWithoutValidPact(
     for (const contract of (employees || [])) {
       const emp = Array.isArray(contract.employees) ? contract.employees[0] : contract.employees
       if (!emp) continue
-      if (emp.status !== 'active' && emp.status !== 'licencia_medica') continue
+      if (!OVERTIME_EMPLOYEE_STATUSES.includes(emp.status)) continue
 
       if (contract.schedule_regime === 'excluded_art22') {
         art22EmployeeIds.add(emp.id)
@@ -206,11 +208,12 @@ export async function getOvertimeNotifications(
   supabase: SupabaseClient<any>
 ): Promise<OvertimeNotification[]> {
   try {
-    // Obtener los empleados de la empresa
+    // Aplicar el mismo filtro a pactos vencidos, por vencer y trabajadores sin pacto.
     const { data: employeesData, error: empError } = await supabase
       .from('employees')
       .select('id')
       .eq('company_id', companyId)
+      .in('status', OVERTIME_EMPLOYEE_STATUSES)
 
     if (empError) throw empError
 
