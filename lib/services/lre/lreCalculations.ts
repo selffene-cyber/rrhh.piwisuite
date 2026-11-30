@@ -10,7 +10,7 @@ export function calcularDiasTrabajados(
   let diasTrabajados = 30
 
   if (hireDate) {
-    const hire = new Date(hireDate)
+    const hire = new Date(`${hireDate.slice(0, 10)}T00:00:00`)
     const hireMonth = hire.getMonth() + 1
     const hireYear = hire.getFullYear()
     const hireDay = hire.getDate()
@@ -23,7 +23,7 @@ export function calcularDiasTrabajados(
   }
 
   if (contractEndDate) {
-    const end = new Date(contractEndDate)
+    const end = new Date(`${contractEndDate.slice(0, 10)}T00:00:00`)
     const endMonth = end.getMonth() + 1
     const endYear = end.getFullYear()
     const endDay = end.getDate()
@@ -255,6 +255,21 @@ export function validarConsistenciaTrabajoPesado(
     }
   }
   return { valid: messages.length === 0, messages }
+}
+
+export function getLRETerminationForPeriod(employee: {
+  status: string | null
+  termination_date?: string | null
+  contract_end_date: string | null
+  termination_cause_code: number | null
+}, year: number, month: number): { date: string | null; cause: number | null } {
+  const date = employee.status === 'despido' || employee.status === 'renuncia'
+    ? employee.termination_date || employee.contract_end_date
+    : null
+  const period = `${year}-${String(month).padStart(2, '0')}`
+  return date?.slice(0, 7) === period
+    ? { date, cause: employee.termination_cause_code }
+    : { date: null, cause: null }
 }
 
 export function validarConsistenciaCausalTermino(

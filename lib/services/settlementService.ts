@@ -10,6 +10,7 @@ import { getVacationSummary } from './vacationPeriods'
 import { formatDateLegal } from '@/lib/utils/contractText'
 import { getCachedIndicators } from './indicatorsCache'
 import { getSettlementRule, evaluateSettlementRule, SettlementRuleConfig } from './settlementRulesEngine'
+import { getCausalesTermino } from './lre/lreCatalogService'
 
 // Tipos temporales hasta que se actualice types/database.ts
 type Settlement = any
@@ -220,6 +221,7 @@ export async function createSettlement(
     employee_id: string
     termination_date: Date | string
     cause_code: string
+    dt_termination_cause_code?: number | null
     notice_given: boolean
     notice_days?: number
     voluntary_indemnity?: number
@@ -323,6 +325,7 @@ export async function createSettlement(
     contract_start_date: typeof employeeData.contract_start_date === 'string'
       ? employeeData.contract_start_date
       : employeeData.contract_start_date.toISOString().split('T')[0],
+    dt_termination_cause_code: input.dt_termination_cause_code ?? undefined,
     last_salary_monthly: employeeData.last_salary_monthly,
     worked_days_last_month: employeeData.worked_days_last_month,
     service_days: calculation.service_time.service_days,
@@ -597,6 +600,8 @@ export async function getSettlement(
 
   // Obtener causal
   const cause = await getSettlementCauseByCode((settlement as any).cause_code, supabase)
+  const dtCode = (settlement as any).dt_termination_cause_code
+  const dtCause = dtCode == null ? undefined : (await getCausalesTermino()).find(item => item.code === dtCode)
 
   // Obtener contrato si existe
   let contract = null
@@ -614,7 +619,7 @@ export async function getSettlement(
     ...(settlement as any),
     items: items || [],
     employee: employee || undefined,
-    cause: cause || undefined,
+    cause: cause && dtCause ? { ...cause, label: dtCause.label, article: dtCause.article } : cause || undefined,
     contract: contract || undefined
   }
 }
@@ -1073,7 +1078,7 @@ export async function updateSettlementStatus(
   // Obtener el finiquito para acceder al employee_id
   const { data: settlement, error: settlementError } = await (supabase as any)
     .from('settlements')
-    .select('employee_id, contract_id')
+    .select('employee_id, contract_id, dt_termination_cause_code')
     .eq('id', settlementId)
     .single()
 
@@ -1093,7 +1098,9 @@ export async function updateSettlementStatus(
     updateData.approved_by = userId
 
     // Si se aprueba el finiquito y hay un contrato activo, cambiar estado del trabajador a "despido"
-    if (settlement.contract_id) {
+    if (settlement.dt_termination_cause_code != null) {
+      // La migración 148 sincroniza estado, fecha y causal al aprobar, en la misma transacción.
+    } else if (settlement.contract_id) {
       // Verificar si el contrato sigue activo
       const { data: contractData } = await supabase
         .from('contracts')

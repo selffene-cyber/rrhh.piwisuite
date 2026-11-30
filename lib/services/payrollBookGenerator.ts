@@ -5,6 +5,8 @@ import { calculatePayroll } from './payrollCalculator'
 import { getCachedIndicators } from './indicatorsCache'
 import { getEmployerContributionsForBookEntry } from './previsional/payrollBookAdapter'
 
+const FINALIZED_SLIP_STATUSES = ['issued', 'sent']
+
 /**
  * Genera el Libro de Remuneraciones para una empresa, año y mes
  * Según art. 62 del Código del Trabajo y Dictamen DT 887/006/2021
@@ -47,7 +49,7 @@ export async function generatePayrollBook(
       payroll_items (*)
     `)
     .eq('period_id', period.id)
-    .eq('status', 'issued') // Solo liquidaciones emitidas
+    .in('status', FINALIZED_SLIP_STATUSES)
     .order('employees(full_name)', { ascending: true })
 
   if (slipsError) {
@@ -594,7 +596,7 @@ export async function closePayrollBook(
       .select('id, status')
       .eq('period_id', period.id)
 
-    const notIssued = allSlips?.filter((s: any) => s.status !== 'issued') || []
+    const notIssued = (allSlips as { status: string }[] | null)?.filter(slip => !FINALIZED_SLIP_STATUSES.includes(slip.status)) || []
     if (notIssued.length > 0) {
       throw new Error(`Hay ${notIssued.length} liquidación(es) que no están emitidas. Debe emitir todas las liquidaciones antes de cerrar el libro.`)
     }
