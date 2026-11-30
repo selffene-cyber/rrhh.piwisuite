@@ -28,6 +28,7 @@ export interface LREMutual extends LRECatalogItem {
 }
 
 export interface LRECausalTermino extends LRECatalogItem {
+  settlement_cause_code?: string | null
   article: string
   requires_end_date: boolean
 }
@@ -190,7 +191,7 @@ export function formatRUTForLRE(rut: string): string {
 export function formatDateForLRE(date: string | null | undefined): string {
   if (!date) return ''
   try {
-    const d = new Date(date)
+    const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T00:00:00` : date)
     if (isNaN(d.getTime())) return ''
     const day = String(d.getDate()).padStart(2, '0')
     const month = String(d.getMonth() + 1).padStart(2, '0')

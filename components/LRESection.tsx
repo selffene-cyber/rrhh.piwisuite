@@ -8,6 +8,7 @@ import { calcularTramoAsignacionFamiliar } from '@/lib/services/lre/lreCalculati
 interface LRECatalogOption {
   code: number | string
   label: string
+  article?: string
   name?: string
 }
 
@@ -279,7 +280,7 @@ export default function LRESection({ employeeId, formData, onChange }: LRESectio
           <label>Causal de término (si aplica)</label>
           <select value={formData.termination_cause_code ?? ''} onChange={e => onChange('termination_cause_code', e.target.value ? parseInt(e.target.value) : null)}>
             <option value="">Sin causal</option>
-            {catalogs.causalesTermino.map(c => <option key={c.code} value={c.code}>{c.code} - {c.label}</option>)}
+            {catalogs.causalesTermino.map(c => <option key={c.code} value={c.code}>{c.code} - {c.label}{c.article ? ` (${c.article})` : ''}</option>)}
           </select>
         </div>
 

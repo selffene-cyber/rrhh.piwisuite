@@ -85,7 +85,6 @@ export default function PayrollPage() {
         .from('employees')
         .select('id, full_name, rut')
         .eq('company_id', currentCompany.id)
-        .eq('status', 'active')
         .order('full_name', { ascending: true })
       if (error) throw error
       setEmployees(data || [])

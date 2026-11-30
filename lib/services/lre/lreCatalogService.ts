@@ -275,6 +275,7 @@ function mapCausalTermino(row: Record<string, unknown>): LRECausalTermino {
     ...mapCatalogItem(row),
     article: row.article as string,
     requires_end_date: row.requires_end_date as boolean,
+    settlement_cause_code: (row.settlement_cause_code as string | null) ?? null,
   }
 }
 

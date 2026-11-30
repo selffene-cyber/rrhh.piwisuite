@@ -128,6 +128,12 @@ Easypanel debería detectar automáticamente:
 
 ## Configuración Adicional en Supabase
 
+### Catálogo de causales de término LRE-DT
+
+Aplica `supabase/migrations/148_sync_lre_termination_causes.sql` antes de desplegar la sincronización de causal entre finiquito y ficha. La migración ajusta el catálogo al Anexo N°2 de la DT: por ejemplo, vencimiento del plazo convenido pasa del código local `4` al código DT `6`.
+
+Después de aplicar la migración, revisar fichas con `legacy_termination_cause_code IS NOT NULL AND termination_cause_code IS NULL`. Sus códigos anteriores se conservaron para revisión porque no hay equivalencia inequívoca. No se regeneran libros ya cerrados ni se alteran liquidaciones emitidas.
+
 ### Sincronización del SIS de Previred
 
 1. Aplica `supabase/migrations/147_sync_monthly_sis.sql` antes de habilitar el job. Corrige las vigencias confirmadas de agosto a noviembre de 2026 sin recalcular nóminas. Si el estado de las tasas no coincide con el esperado, la migración se revierte para revisión manual.

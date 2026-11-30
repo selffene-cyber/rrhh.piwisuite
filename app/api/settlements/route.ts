@@ -6,7 +6,8 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClientForAPI } from '@/lib/supabase/server-api'
-import { getSettlements, createSettlement, getSettlementCauses } from '@/lib/services/settlementService'
+import { getSettlements, createSettlement } from '@/lib/services/settlementService'
+import { getCausalesTermino } from '@/lib/services/lre/lreCatalogService'
 
 export async function GET(request: NextRequest) {
   try {
@@ -56,12 +57,21 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { employee_id, termination_date, cause_code, notice_given, notice_days, voluntary_indemnity, notes } = body
+    const { employee_id, termination_date, dt_termination_cause_code, notice_given, notice_days, voluntary_indemnity, notes } = body
+    let causeCode = body.cause_code
+    if (dt_termination_cause_code != null) {
+      const catalog = await getCausalesTermino()
+      const cause = catalog.find(item => item.code === dt_termination_cause_code)
+      if (!cause?.settlement_cause_code) {
+        return NextResponse.json({ error: 'Seleccione una causal vigente del catálogo DT' }, { status: 400 })
+      }
+      causeCode = cause.settlement_cause_code
+    }
 
     // Validaciones básicas
-    if (!employee_id || !termination_date || !cause_code) {
+    if (!employee_id || !termination_date || !causeCode) {
       return NextResponse.json(
-        { error: 'Faltan campos requeridos: employee_id, termination_date, cause_code' },
+        { error: 'Seleccione un trabajador, una fecha de término y una causal' },
         { status: 400 }
       )
     }
@@ -71,7 +81,8 @@ export async function POST(request: NextRequest) {
       {
         employee_id,
         termination_date,
-        cause_code,
+        cause_code: causeCode,
+        dt_termination_cause_code,
         notice_given: notice_given || false,
         notice_days,
         voluntary_indemnity: voluntary_indemnity || 0,

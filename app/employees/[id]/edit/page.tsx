@@ -482,6 +482,7 @@ export default function EditEmployeePage({ params }: { params: { id: string } })
                 employee_id: params.id,
                 termination_date: formData.termination_date,
                 cause_code: causeCode,
+                dt_termination_cause_code: formData.termination_cause_code,
                 notice_given: false,
                 notes: `Pre-finiquito creado automáticamente al cambiar estado a ${formData.status === 'renuncia' ? 'renuncia' : 'despido'}`,
               }),

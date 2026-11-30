@@ -8,6 +8,7 @@ import {
   validarConsistenciaIndemnizacion,
   validarConsistenciaTrabajoPesado,
   validarConsistenciaCausalTermino,
+  getLRETerminationForPeriod,
 } from './lreCalculations'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
@@ -17,6 +18,8 @@ interface EmployeeForValidation {
   full_name: string
   hire_date: string | null
   contract_end_date: string | null
+  termination_date: string | null
+  status: string | null
   region_id: string | null
   commune_id: string | null
   termination_cause_code: number | null
@@ -236,9 +239,12 @@ export async function validateLREData(
       addError(errors, e.id, rut, e.full_name, 1114, 'Tramo asignación familiar', 'invalid_code', 'blocking', `Tramo "${e.tramo_asignacion_familiar}" no existe en Tabla N°15`)
     }
 
-    const causalValidation = validarConsistenciaCausalTermino(e.contract_end_date, e.termination_cause_code)
+    const { date, cause } = getLRETerminationForPeriod(e, year, month)
+    const causalValidation = validarConsistenciaCausalTermino(date, cause)
     if (!causalValidation.valid) {
       addError(errors, e.id, rut, e.full_name, 1104, 'Causal término', 'invalid_business_rule', 'blocking', causalValidation.message!)
+    } else if (cause !== null && !catalogs.causalTerminoCodes.has(cause)) {
+      addError(errors, e.id, rut, e.full_name, 1104, 'Causal término', 'invalid_code', 'blocking', `Código ${cause} no existe en el catálogo vigente de causales DT`)
     }
 
     const afcValidation = validarConsistenciaAFC(e.dt_afc_code || 0, 0, 0)

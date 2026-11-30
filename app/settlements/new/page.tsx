@@ -16,7 +16,7 @@ export default function NewSettlementPage() {
   const [formData, setFormData] = useState({
     employee_id: '',
     termination_date: new Date().toISOString().split('T')[0],
-    cause_code: '',
+    dt_termination_cause_code: '',
     notice_given: false,
     notice_days: 0,
     voluntary_indemnity: 0,
@@ -46,10 +46,12 @@ export default function NewSettlementPage() {
 
   const loadCauses = async () => {
     try {
-      const response = await fetch('/api/settlements/causes')
+      const response = await fetch('/api/settlements/causes?catalog=dt')
       const data = await response.json()
       if (response.ok) {
         setCauses(data.causes || [])
+      } else {
+        alert(data.error || 'No se pudo cargar el catálogo de causales DT')
       }
     } catch (error) {
       console.error('Error al cargar causales:', error)
@@ -78,7 +80,7 @@ export default function NewSettlementPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     
-    if (!formData.employee_id || !formData.cause_code) {
+    if (!formData.employee_id || !formData.dt_termination_cause_code) {
       alert('Complete todos los campos requeridos')
       return
     }
@@ -88,7 +90,7 @@ export default function NewSettlementPage() {
       const response = await fetch('/api/settlements', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
+        body: JSON.stringify({ ...formData, dt_termination_cause_code: Number(formData.dt_termination_cause_code) })
       })
 
       const data = await response.json()
@@ -121,7 +123,7 @@ export default function NewSettlementPage() {
     )
   }
 
-  const selectedCause = causes.find(c => c.code === formData.cause_code)
+  const selectedCause = causes.find(c => String(c.dt_code) === formData.dt_termination_cause_code)
 
   return (
     <div style={{ maxWidth: '800px' }}>
@@ -206,8 +208,8 @@ export default function NewSettlementPage() {
                 Causal de Término *
               </label>
               <select
-                value={formData.cause_code}
-                onChange={(e) => setFormData({ ...formData, cause_code: e.target.value })}
+                value={formData.dt_termination_cause_code}
+                onChange={(e) => setFormData({ ...formData, dt_termination_cause_code: e.target.value })}
                 required
                 style={{
                   width: '100%',
@@ -219,8 +221,8 @@ export default function NewSettlementPage() {
               >
                 <option value="">Seleccione una causal</option>
                 {causes.map(cause => (
-                  <option key={cause.code} value={cause.code}>
-                    {cause.article} - {cause.label}
+                  <option key={cause.dt_code} value={cause.dt_code}>
+                    {cause.dt_code} - {cause.label} ({cause.article})
                   </option>
                 ))}
               </select>

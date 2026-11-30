@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { validateLREData } from '@/lib/services/lre/lreValidator'
 import { mapPayrollItemsToLRE, calculateLTRETotals } from '@/lib/services/lre/lreCodeMapper'
 import { formatRUTForLRE, formatDateForLRE } from '@/lib/services/lre/lreTypes'
-import { calcularDiasTrabajados } from '@/lib/services/lre/lreCalculations'
+import { calcularDiasTrabajados, getLRETerminationForPeriod } from '@/lib/services/lre/lreCalculations'
 import crypto from 'crypto'
 
 const SEPARATOR = ';'
@@ -232,8 +232,10 @@ function buildLREmployeeRow(
   const regionDTCode = emp.region_id ? (regionDTCodeMap.get(emp.region_id) ?? empty) : empty
   const communeDTCode = emp.commune_id ? (communeDTCodeMap.get(emp.commune_id) ?? empty) : empty
 
+  const { date: terminationDate, cause: terminationCause } = getLRETerminationForPeriod(emp, year, month)
+  const hireDate = entry.employee_hire_date || emp.hire_date
   const diasTrabajados = calcularDiasTrabajados(
-    emp.hire_date, emp.contract_end_date, month, year,
+    hireDate, terminationDate, month, year,
     emp.dias_licencia_medica_mes || 0, emp.dias_vacaciones_mes || 0
   )
 
@@ -273,9 +275,9 @@ function buildLREmployeeRow(
 
   const row: string[] = [
     formatRUTForLRE(emp.rut) || empty,
-    formatDateForLRE(emp.hire_date) || empty,
-    formatDateForLRE(emp.contract_end_date) || empty,
-    emp.termination_cause_code?.toString() || empty,
+    formatDateForLRE(hireDate) || empty,
+    formatDateForLRE(terminationDate) || empty,
+    terminationCause?.toString() || empty,
     regionDTCode ? regionDTCode.toString() : empty,
     communeDTCode ? communeDTCode.toString() : empty,
     (emp.dt_tipo_impuesto_renta || 1).toString(),
